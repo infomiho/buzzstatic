@@ -18,6 +18,19 @@ def scrub_environment(monkeypatch):
             monkeypatch.delenv(name)
 
 
+@pytest.fixture(autouse=True)
+def offline_cloudflare_ranges(monkeypatch):
+    """Apps started with custom domains run the range refresher, which must
+    never reach Cloudflare from a test."""
+
+    def fetch_unavailable():
+        raise OSError("tests do not reach Cloudflare")
+
+    monkeypatch.setattr(
+        "server.custom_domains.range_refresh.fetch_published_ranges", fetch_unavailable
+    )
+
+
 @pytest.fixture
 def database(tmp_path):
     db = Database(tmp_path / "data.db")

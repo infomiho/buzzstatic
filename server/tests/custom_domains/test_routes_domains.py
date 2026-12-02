@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,12 @@ from server.custom_domains.transitions import (
     DomainTransitionCoordinator,
 )
 from server.custom_domains.evidence import DnsObservation
+from server.custom_domains.probes import (
+    MAX_RANGE_AGE,
+    RANGE_EXPIRY_WARNING,
+    CloudflareRangeState,
+    CloudflareRanges,
+)
 
 
 class FakeTxtResolver:
@@ -58,7 +65,9 @@ def domain_api(make_app, database):
         app = make_app(**settings)
         app.state.custom_domains.control = ReadyControlPlane()
         app.state.custom_domains.runtime_ready = True
-        app.state.custom_domains.range_state = type("RangeState", (), {"error": None})()
+        app.state.custom_domains.range_state = type(
+            "RangeState", (), {"error": None, "ranges": None}
+        )()
         app.state.custom_domains.transition_coordinator = object()
         resolver = FakeTxtResolver()
         app.state.custom_domains.txt_resolver = resolver
@@ -139,7 +148,12 @@ def test_custom_domain_capability_reports_ready_targets(domain_api):
             {"type": "AAAA", "value": "2001:4860:4860::8888"},
         ],
         "automatic": {"ready": True, "detail": None},
-        "cloudflare": {"supported": True, "detail": None},
+        "cloudflare": {
+            "supported": True,
+            "detail": None,
+            "warning": None,
+            "ranges_confirmed_at": None,
+        },
     }
 
 
@@ -161,9 +175,9 @@ def test_automatic_readiness_is_independent_of_cloudflare(domain_api):
     client, _ = domain_api()
     # Cloudflare unsupported (stale ranges) must not block automatic onboarding
     # of direct domains.
-    client.app.state.custom_domains.range_state = type(
-        "RangeState", (), {"error": "range_data_stale"}
-    )()
+    client.app.state.custom_domains.range_state = CloudflareRangeState(
+        load_error="range_data_stale"
+    )
 
     capability = client.get("/capabilities/custom-domains").json()
 
@@ -191,7 +205,27 @@ def test_cloudflare_capability_is_independent_of_direct_ingress(domain_api):
     capability = client.get("/capabilities/custom-domains").json()
 
     assert capability["status"] == "unready"
-    assert capability["cloudflare"] == {"supported": True, "detail": None}
+    assert capability["cloudflare"] == {
+        "supported": True,
+        "detail": None,
+        "warning": None,
+        "ranges_confirmed_at": None,
+    }
+
+
+def test_cloudflare_capability_warns_before_the_ranges_go_stale(domain_api):
+    client, _ = domain_api()
+    expiring = MAX_RANGE_AGE - RANGE_EXPIRY_WARNING + timedelta(days=1)
+    confirmed_at = datetime.now(timezone.utc).replace(microsecond=0) - expiring
+    client.app.state.custom_domains.range_state = CloudflareRangeState(
+        CloudflareRanges("test", confirmed_at, ())
+    )
+
+    cloudflare = client.get("/capabilities/custom-domains").json()["cloudflare"]
+
+    assert cloudflare["supported"] is True
+    assert "stop validating on" in cloudflare["warning"]
+    assert datetime.fromisoformat(cloudflare["ranges_confirmed_at"]) == confirmed_at
 
 
 def test_cloudflare_capability_requires_diagnostic_runtime(domain_api):
@@ -203,6 +237,8 @@ def test_cloudflare_capability_requires_diagnostic_runtime(domain_api):
     assert capability["cloudflare"] == {
         "supported": False,
         "detail": "Cloudflare diagnostic runtime is not configured",
+        "warning": None,
+        "ranges_confirmed_at": None,
     }
 
 
