@@ -9,13 +9,30 @@ Tags group related sites, for example every site for one client or every preview
 
 ## Tag A Site
 
-Open the site in the dashboard and select **Add tags** in its **Tags** section. Type a tag and press Enter, or pick one you already use from the suggestions. Changes save as you go.
+Run this from a project containing its Buzz `CNAME` file, or pass `--site <name>`:
+
+```bash
+buzz tags add client acme
+buzz tags remove acme
+buzz tags
+```
+
+`buzz tags` prints the site's tags. `buzz tags set` replaces all of them, and `buzz tags set` with no tags clears them.
+
+In the dashboard, open the site and select **Add tags** in its **Tags** section. Type a tag and press Enter, or pick one you already use from the suggestions. Changes save as you go.
 
 Tags use lowercase letters, numbers and dashes, up to 32 characters. Buzz lowercases what you type and drops a leading `#`, so `#Docs` becomes `docs`. A site can have up to 10 tags.
 
 A deployment token can update a site's files but cannot change its tags.
 
 ## Find Sites By Tag
+
+```bash
+buzz list --tag client
+buzz tags list
+```
+
+Repeat `--tag` to list only sites that have all the given tags. `buzz tags list` shows every tag you use and how many sites have it.
 
 The dashboard shows each site's tags under its name. Select a tag to show only the sites that have it.
 

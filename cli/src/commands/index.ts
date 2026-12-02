@@ -10,6 +10,7 @@ import { registerTokensCommand } from "./tokens.js";
 import { registerDomainsCommand } from "./domains.js";
 import { registerAccessCommand } from "./access.js";
 import { registerDeploymentsCommands } from "./deployments.js";
+import { registerTagsCommand } from "./tags.js";
 
 export function registerCommands(program: Command) {
   program.commandsGroup("Sites:");
@@ -21,6 +22,7 @@ export function registerCommands(program: Command) {
 
   program.commandsGroup("Site settings:");
   registerAccessCommand(program);
+  registerTagsCommand(program);
   registerDomainsCommand(program);
 
   program.commandsGroup("Automation:");
