@@ -4,7 +4,7 @@
   "scripts": {
     "css:build": "tailwindcss -i src/server/static/input.css -o src/server/static/style.css --minify",
     "css:watch": "tailwindcss -i src/server/static/input.css -o src/server/static/style.css --watch",
-    "js:check": "node --check src/server/static/actions.js && node --check src/server/static/dashboard.js && node --check src/server/static/deploy.js && node --check src/server/static/dialogs.js && node --check src/server/static/format.js && node --check src/server/static/http.js && node --check src/server/static/passkeys.js && node --check src/server/static/site-detail.js && node --check src/server/static/tag-editor.js && node --check src/server/static/tag-input.js"
+    "js:check": "node --check src/server/static/actions.js && node --check src/server/static/dashboard.js && node --check src/server/static/deploy.js && node --check src/server/static/dialogs.js && node --check src/server/static/format.js && node --check src/server/static/http.js && node --check src/server/static/passkeys.js && node --check src/server/static/site-detail.js && node --check src/server/static/tag-editor.js && node --check src/server/static/tag-input.js && node --check src/server/static/site-search.js"
   },
   "dependencies": {
     "@tailwindcss/cli": "^4.2.2",

@@ -202,7 +202,7 @@
         <div class="site-tags" id="site-tags" data-tags='{{ tags | tojson }}' data-tag-usage='{{ tag_usage | tojson }}'>
             <h2 id="site-tags-heading">Tags</h2>
             <ul class="site-tags-list" aria-labelledby="site-tags-heading"{% if not tags %} hidden{% endif %}>
-                {% for tag in tags %}<li class="tag-text"><span aria-hidden="true">#</span>{{ tag }}</li>{% endfor %}
+                {% for tag in tags %}<li><a class="tag-text" href="/?tag={{ tag | urlencode }}" aria-label="Sites tagged {{ tag }}"><span aria-hidden="true">#</span>{{ tag }}</a></li>{% endfor %}
             </ul>
             <p id="site-tags-empty"{% if tags %} hidden{% endif %}>No tags yet</p>
             <button type="button" class="tag-edit" id="edit-site-tags">{{ 'Edit tags' if tags else 'Add tags' }}</button>
@@ -564,7 +564,7 @@
         <header>
             <!-- Focus starts on the title so the dialog opens without a selected field or an open list. -->
             <h2 id="site-tags-title" tabindex="-1" autofocus>Tags for {{ site.name }}</h2>
-            <p class="text-pretty">Tags group related sites. Changes save as you go.</p>
+            <p class="text-pretty">Tags group related sites on your dashboard. Changes save as you go.</p>
         </header>
         <section id="site-tags-field"></section>
         <footer>

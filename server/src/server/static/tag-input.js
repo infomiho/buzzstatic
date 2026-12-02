@@ -11,11 +11,12 @@ let nextInputId = 0;
  * A text input holding tags as removable chips, with a list of suggestions.
  * Enter or comma adds a tag, Backspace on an empty input removes the last one,
  * arrow keys move through suggestions and Escape closes them. Suggestions open
- * on typing, a click or ArrowDown, never on focus alone.
+ * on typing, a click or ArrowDown, never on focus alone. With addsTypedText
+ * off, only a suggestion can become a tag and typed text stays as it is.
  */
 export class TagInput {
-    constructor({ label, placeholder, hint, getTags, suggest, onAdd, onRemove }) {
-        Object.assign(this, { getTags, suggest, onAdd, onRemove });
+    constructor({ label, placeholder, hint, getTags, suggest, onAdd, onRemove, onInput, addsTypedText = true }) {
+        Object.assign(this, { getTags, suggest, onAdd, onRemove, onInput, addsTypedText });
         this.suggestions = [];
         this.active = 0;
         this.id = `tag-input-${nextInputId++}`;
@@ -40,7 +41,9 @@ export class TagInput {
         this.error.hidden = true;
 
         this.box.append(this.chips, this.input);
-        this.element.append(this.box, this.list, element('p', 'field-hint', hint), this.error);
+        this.element.append(this.box, this.list);
+        if (hint) this.element.append(element('p', 'field-hint', hint));
+        this.element.append(this.error);
         this.bindEvents();
         this.refresh();
     }
@@ -68,6 +71,7 @@ export class TagInput {
         this.input.addEventListener('input', () => {
             this.active = 0;
             this.showError(null);
+            this.onInput?.(this.input.value);
             this.openSuggestions();
         });
         this.input.addEventListener('click', () => this.openSuggestions());
@@ -84,7 +88,8 @@ export class TagInput {
             this.active = (this.active + step + this.suggestions.length) % this.suggestions.length;
             this.renderSuggestions();
         } else if (event.key === 'Enter' || event.key === ',') {
-            const value = open ? this.suggestions[this.active].value : this.input.value;
+            const typed = this.addsTypedText ? this.input.value : '';
+            const value = open ? this.suggestions[this.active].value : typed;
             if (!value.trim()) return;
             event.preventDefault();
             this.commit(value);
@@ -104,14 +109,18 @@ export class TagInput {
     commit(value) {
         const error = this.onAdd(value);
         this.showError(error);
-        if (!error) this.input.value = '';
+        if (!error) {
+            this.input.value = '';
+            this.onInput?.('');
+        }
         this.active = 0;
         this.refresh();
         this.input.focus();
     }
 
-    reset() {
+    clear() {
         this.input.value = '';
+        this.onInput?.('');
         this.showError(null);
         this.refresh();
     }
@@ -156,6 +165,10 @@ export class TagInput {
         this.list.hidden = false;
         this.input.setAttribute('aria-expanded', 'true');
         this.input.setAttribute('aria-activedescendant', `${this.id}-option-${this.active}`);
+    }
+
+    focus() {
+        this.input.focus();
     }
 
     closeSuggestions() {

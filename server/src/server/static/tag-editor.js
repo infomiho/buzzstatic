@@ -30,10 +30,14 @@ export function initSiteTags(siteName) {
 
     function renderLine() {
         list.replaceChildren(...[...savedTags].sort().map(tag => {
-            const item = element('li', 'tag-text');
+            const link = element('a', 'tag-text');
+            link.href = '/?' + new URLSearchParams({ tag });
+            link.setAttribute('aria-label', `Sites tagged ${tag}`);
             const mark = element('span', '', '#');
             mark.setAttribute('aria-hidden', 'true');
-            item.append(mark, tag);
+            link.append(mark, tag);
+            const item = element('li');
+            item.append(link);
             return item;
         }));
         list.hidden = !savedTags.length;
@@ -119,7 +123,7 @@ export function initSiteTags(siteName) {
     window.BuzzDialogs.onCancel(dialog, close);
     editButton.addEventListener('click', () => {
         tags = [...savedTags];
-        input.reset();
+        input.clear();
         window.BuzzDialogs.open(dialog, editButton);
     });
 }
