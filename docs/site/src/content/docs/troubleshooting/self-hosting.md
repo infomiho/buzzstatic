@@ -103,7 +103,11 @@ Standard Coolify Docker networks are IPv4-only unless IPv6 is explicitly enabled
 - `edge_waf_denied` or `edge_challenge_present`: bypass WAF, bot, Access, or managed challenge rules.
 - `http_forward_blocked` or `http_forward_cached_challenge`: remove port-80 forwarding interference. `http_forward_redirect` records the observed redirect but does not prove that Traefik's intercepted ACME path fails.
 - `dns_mixed_cloudflare_addresses`: every A and AAAA answer must be Cloudflare-owned for a Cloudflare hostname.
-- `range_data_stale`, `range_data_invalid`, or `range_data_missing`: upgrade Buzz to refresh the bundled Cloudflare range snapshot. Buzz doesn't dial public addresses until it is valid. Buzz warns in its logs, on the site dashboard, and in `GET /capabilities/custom-domains` during the 30 days before the snapshot goes stale. Upgrading to the latest release refreshes it.
+- `range_data_stale`: Buzz could not confirm Cloudflare's IP ranges for 180 days and its bundled snapshot is older than that. Allow outbound HTTPS to `www.cloudflare.com` so Buzz can confirm them, and check its logs for `Cloudflare IP range refresh failed`. `cloudflare.ranges_confirmed_at` in `GET /capabilities/custom-domains` shows the time the 180 days count from. Upgrading to the latest release also refreshes the bundled snapshot.
+- `range_data_invalid`: the range data failed validation or carries a timestamp more than a day in the future. Check that the server clock is correct, then restart Buzz.
+- `range_data_missing`: the bundled range snapshot is missing from the installation. Reinstall or upgrade Buzz.
+
+Buzz doesn't dial public addresses until the ranges are valid.
 
 Buzz does not change DNS, follow redirects, or request customer Cloudflare credentials.
 

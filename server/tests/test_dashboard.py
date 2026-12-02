@@ -1,7 +1,7 @@
 import hashlib
 import re
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -9,6 +9,12 @@ from fastapi.testclient import TestClient
 
 from server.auth_service import AuthService
 from server.cookies import COOKIE_NAME, OAUTH_BROWSER_COOKIE_NAME
+from server.custom_domains.probes import (
+    MAX_RANGE_AGE,
+    RANGE_EXPIRY_WARNING,
+    CloudflareRangeState,
+    CloudflareRanges,
+)
 from server.github_login import GitHubOAuth
 from server.pending_store import PendingStore
 
@@ -317,6 +323,43 @@ class TestCustomDomains:
         assert "Try again later" in response.text
         assert "Add custom domain" not in response.text
 
+    def test_site_detail_warns_before_cloudflare_ranges_go_stale(
+        self, make_app, database, user_and_token, tmp_path
+    ):
+        user_id, token = user_and_token
+        with database.connect() as conn:
+            conn.execute(
+                "INSERT INTO sites (name, owner_id, size_bytes) VALUES ('my-site', ?, 0)",
+                (user_id,),
+            )
+        (tmp_path / "my-site").mkdir()
+        app = make_app(
+            custom_domains_enabled=True,
+            traefik_dynamic_dir=Path("/traefik-dynamic"),
+            custom_domain_ingress_ips=frozenset({"8.8.8.8"}),
+        )
+        app.state.custom_domains.control = type(
+            "ReadyControlPlane", (), {"is_ready": lambda self: True}
+        )()
+        app.state.custom_domains.runtime_ready = True
+        expiring = MAX_RANGE_AGE - RANGE_EXPIRY_WARNING + timedelta(days=1)
+        confirmed_at = datetime.now(timezone.utc) - expiring
+        app.state.custom_domains.range_state = CloudflareRangeState(
+            CloudflareRanges("test", confirmed_at, ())
+        )
+        warned_client = TestClient(app)
+        warned_client.cookies.set(COOKIE_NAME, token)
+
+        response = warned_client.get("/dashboard/sites/my-site")
+
+        assert response.status_code == 200
+        assert 'id="cloudflare-range-warning"' in response.text
+        assert (
+            "Buzz has not confirmed Cloudflare's IP ranges since "
+            f"{confirmed_at.date().isoformat()} (UTC)"
+            in response.text.replace("&#39;", "'")
+        )
+
     def test_site_detail_shows_pending_verification_record(
         self, make_app, database, user_and_token, tmp_path
     ):
@@ -388,7 +431,7 @@ class TestCustomDomains:
         )()
         app.state.custom_domains.runtime_ready = True
         app.state.custom_domains.range_state = type(
-            "RangeState", (), {"error": None}
+            "RangeState", (), {"error": None, "ranges": None}
         )()
         app.state.custom_domains.transition_coordinator = object()
         client = TestClient(app)
