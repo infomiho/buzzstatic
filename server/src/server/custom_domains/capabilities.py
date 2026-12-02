@@ -58,7 +58,7 @@ def compute_capabilities(
         detail = None
 
     # Cloudflare support is derived from runtime health, not an operator flag:
-    # the full reconcile runtime must be up and the bundled IP ranges valid.
+    # the full reconcile runtime must be up and the Cloudflare IP ranges valid.
     range_error = (
         diagnostician.range_error
         if diagnostician

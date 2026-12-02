@@ -15,8 +15,9 @@ from .cloudflare import CloudflareDiagnostician
 from .config import CustomDomainsConfig
 from .errors import ClaimNotFound
 from .evidence import DomainDnsObserver, DomainEvidenceCollector
-from .probes import CloudflareRangeError, CloudflareRangeState, load_cloudflare_ranges
+from .probes import CloudflareRangeError, CloudflareRangeState
 from .operator import OperatorServer
+from .range_refresh import CloudflareRangeRefresher, load_current_cloudflare_ranges
 from .routing import DomainRouteReconciler
 from ..traefik_file_provider import TraefikDynamicFile
 from .traefik import TraefikFileControl, revision_max_age
@@ -146,12 +147,15 @@ class CustomDomainsRuntime:
         config = self._config
         self.runtime_ready = True
         try:
-            transition_ranges = load_cloudflare_ranges()
+            transition_ranges = load_current_cloudflare_ranges(config.cloudflare_ranges_path)
             transition_range_error = None
         except CloudflareRangeError as exc:
             transition_ranges = None
             transition_range_error = exc.code
         self.range_state = CloudflareRangeState(transition_ranges, transition_range_error)
+        range_refresher = CloudflareRangeRefresher(
+            self.range_state, config.cloudflare_ranges_path
+        )
         transition_observer = DomainDnsObserver(
             ingress_addresses=config.custom_domain_ingress_ips,
             cloudflare_range_state=self.range_state,
@@ -200,6 +204,7 @@ class CustomDomainsRuntime:
         coordinator = self.transition_coordinator
 
         def reconcile_once() -> None:
+            range_refresher.run_once()
             reconciler.run_once()
             coordinator.run_once()
             activator.run_once()

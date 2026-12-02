@@ -17,6 +17,12 @@ from .claims import DomainClaim
 MAX_RESPONSE_BYTES = 16 * 1024
 PROBE_TIMEOUT_SECONDS = 3
 MAX_RANGE_AGE = timedelta(days=180)
+# Cloudflare's widest ranges are a /13 and a /29. Anything much wider would
+# let an implausible list classify large parts of the internet as Cloudflare.
+MIN_IPV4_RANGE_PREFIX = 12
+MIN_IPV6_RANGE_PREFIX = 28
+# Cloudflare publishes about two dozen ranges.
+MAX_RANGE_NETWORKS = 64
 MAX_HEADER_VALUE = 512
 # Traefik answers these itself while Buzz is not registered behind it, such as
 # during a Buzz restart. They say nothing about which site the hostname serves.
@@ -67,8 +73,11 @@ class CloudflareRanges:
         )
 
 
-@dataclass(frozen=True)
+@dataclass
 class CloudflareRangeState:
+    """Shared by every collaborator that classifies Cloudflare addresses, so a
+    refreshed list reaches all of them at once."""
+
     ranges: CloudflareRanges | None = None
     load_error: str | None = None
 
@@ -84,6 +93,12 @@ class CloudflareRangeState:
         if now - self.ranges.published_at > MAX_RANGE_AGE:
             return "range_data_stale"
         return None
+
+    def replace_ranges(self, ranges: CloudflareRanges) -> None:
+        # Concurrent readers check load_error first, so assigning the ranges
+        # before clearing it never exposes a healthy state with old data.
+        self.ranges = ranges
+        self.load_error = None
 
     @property
     def version(self) -> str | None:
@@ -115,8 +130,17 @@ def load_cloudflare_ranges(
         data = json.loads(path.read_text())
     except FileNotFoundError as exc:
         raise CloudflareRangeError("range_data_missing") from exc
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise CloudflareRangeError("range_data_invalid") from exc
+    ranges = parse_cloudflare_ranges(data)
+    if ranges.published_at > now + timedelta(days=1):
+        raise CloudflareRangeError("range_data_invalid")
+    if now - ranges.published_at > MAX_RANGE_AGE:
+        raise CloudflareRangeError("range_data_stale")
+    return ranges
+
+
+def parse_cloudflare_ranges(data) -> CloudflareRanges:
     try:
         if data["schema_version"] != 1 or not isinstance(data["version"], str):
             raise ValueError
@@ -128,20 +152,23 @@ def load_cloudflare_ranges(
             isinstance(value, str) for value in raw_networks
         ):
             raise ValueError
-        networks = tuple(ipaddress.ip_network(value, strict=True) for value in raw_networks)
+        ipv4 = tuple(ipaddress.IPv4Network(value, strict=True) for value in data["ipv4"])
+        ipv6 = tuple(ipaddress.IPv6Network(value, strict=True) for value in data["ipv6"])
+        networks = ipv4 + ipv6
         if any(not network.is_global for network in networks):
+            raise ValueError
+        if len(networks) > MAX_RANGE_NETWORKS:
+            raise ValueError
+        if any(network.prefixlen < MIN_IPV4_RANGE_PREFIX for network in ipv4) or any(
+            network.prefixlen < MIN_IPV6_RANGE_PREFIX for network in ipv6
+        ):
             raise ValueError
         for index, network in enumerate(networks):
             if any(network.overlaps(other) for other in networks[index + 1 :]):
                 raise ValueError
     except (KeyError, TypeError, ValueError) as exc:
         raise CloudflareRangeError("range_data_invalid") from exc
-    published_at = published_at.astimezone(timezone.utc)
-    if published_at > now + timedelta(days=1):
-        raise CloudflareRangeError("range_data_invalid")
-    if now - published_at > MAX_RANGE_AGE:
-        raise CloudflareRangeError("range_data_stale")
-    return CloudflareRanges(data["version"], published_at, networks)
+    return CloudflareRanges(data["version"], published_at.astimezone(timezone.utc), networks)
 
 
 def probe_origin(origin_host: str, claim: DomainClaim) -> None:
