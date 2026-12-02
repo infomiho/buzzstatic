@@ -9,7 +9,7 @@ Tags group related sites, for example every site for one client or every preview
 
 ## Tag A Site
 
-Open the site in the dashboard and select **Add tags** under its address. Type a tag and press Enter, or pick one you already use from the suggestions. Changes save as you go.
+Open the site in the dashboard and select **Add tags** in its **Tags** section. Type a tag and press Enter, or pick one you already use from the suggestions. Changes save as you go.
 
 Tags use lowercase letters, numbers and dashes, up to 32 characters. Buzz lowercases what you type and drops a leading `#`, so `#Docs` becomes `docs`. A site can have up to 10 tags.
 
