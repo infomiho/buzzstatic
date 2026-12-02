@@ -1,0 +1,64 @@
+name: Cloudflare IP ranges
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: cloudflare-ranges
+
+env:
+  SNAPSHOT: server/src/server/custom_domains/resources/cloudflare-ip-ranges.json
+
+jobs:
+  refresh:
+    if: github.repository == 'infomiho/buzzstatic' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v8.3.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: server/uv.lock
+
+      - name: Refresh the bundled snapshot
+        run: |
+          {
+            uv run --locked python scripts/update_cloudflare_ranges.py
+            echo
+            echo "The server tests passed in the workflow run that opened this pull request. Close and reopen it to run the regular checks."
+          } > "$RUNNER_TEMP/pull-request-body.md"
+          cat "$RUNNER_TEMP/pull-request-body.md"
+
+      # Pull requests opened with the workflow token start no other workflows,
+      # so the server tests run here before the pull request exists.
+      - name: Test server
+        run: uv run --locked pytest tests/ -q
+
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          branch: chore/cloudflare-ip-ranges
+          delete-branch: true
+          add-paths: ${{ env.SNAPSHOT }}
+          commit-message: "fix(server): refresh bundled Cloudflare IP ranges"
+          title: "fix(server): refresh bundled Cloudflare IP ranges"
+          body-path: ${{ runner.temp }}/pull-request-body.md
+          assignees: ${{ github.repository_owner }}
+
+      - name: Fail when the refresh has waited too long
+        run: |
+          published_at=$(git show "$GITHUB_SHA:$SNAPSHOT" | jq -er .published_at)
+          age_days=$(( ($(date +%s) - $(date -d "$published_at" +%s)) / 86400 ))
+          if [ "$age_days" -ge 120 ]; then
+            echo "::error::The bundled snapshot is $age_days days old. Merge the refresh pull request."
+            exit 1
+          fi
