@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/infomiho/buzzstatic/compare/buzz-cli-v0.17.0...buzz-cli-v0.18.0) (2026-12-02)
+
+
+### Features
+
+* **cli:** manage site tags and filter sites by tag ([#60](https://github.com/infomiho/buzzstatic/issues/60)) ([9aa4518](https://github.com/infomiho/buzzstatic/commit/9aa451850ca8f1037c5c4bd255a6f572c4679831))
+
 ## [0.17.0](https://github.com/infomiho/buzzstatic/compare/buzz-cli-v0.16.0...buzz-cli-v0.17.0) (2026-11-05)
 
 

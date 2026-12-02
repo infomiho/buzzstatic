@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.9.0](https://github.com/infomiho/buzzstatic/compare/server-v0.8.0...server-v0.9.0) (2026-12-02)
+
+
+### Features
+
+* **server:** confirm Cloudflare IP ranges at runtime ([#51](https://github.com/infomiho/buzzstatic/issues/51)) ([d84e35c](https://github.com/infomiho/buzzstatic/commit/d84e35c38afcdd02b8ca204e97d301210b6a5a65))
+* **server:** show and filter sites by tag on the dashboard ([#59](https://github.com/infomiho/buzzstatic/issues/59)) ([1d68a75](https://github.com/infomiho/buzzstatic/commit/1d68a755505e947b474f561b28be843e0715e29f))
+* **server:** tag sites from the site details page ([#58](https://github.com/infomiho/buzzstatic/issues/58)) ([c67edc1](https://github.com/infomiho/buzzstatic/commit/c67edc11fb26364a25793f2173bc8c27dce4bbf6))
+* **server:** warn before the Cloudflare IP ranges go stale ([#52](https://github.com/infomiho/buzzstatic/issues/52)) ([430a8cb](https://github.com/infomiho/buzzstatic/commit/430a8cb2cc06f2becbc2525ce446d926de17129f))
+
 ## [0.8.0](https://github.com/infomiho/buzzstatic/compare/server-v0.7.1...server-v0.8.0) (2026-11-05)
 
 
