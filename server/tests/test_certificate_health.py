@@ -21,6 +21,17 @@ from server.certificate_health import (
 from server.cookies import session_cookie_name
 
 NOW = datetime.now(timezone.utc)
+CA_KEY_USAGE = x509.KeyUsage(
+    digital_signature=True,
+    content_commitment=False,
+    key_encipherment=False,
+    data_encipherment=False,
+    key_agreement=False,
+    key_cert_sign=True,
+    crl_sign=True,
+    encipher_only=False,
+    decipher_only=False,
+)
 
 
 def name(common_name):
@@ -29,6 +40,9 @@ def name(common_name):
 
 def issue(tmp_path, sans, valid_days):
     ca_key = ec.generate_private_key(ec.SECP256R1())
+    # Python 3.13 and later verify strictly by default, which rejects a chain
+    # without key identifiers or CA key usage.
+    ca_key_identifier = x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key())
     ca = (
         x509.CertificateBuilder()
         .subject_name(name("Test CA"))
@@ -38,6 +52,8 @@ def issue(tmp_path, sans, valid_days):
         .not_valid_before(NOW - timedelta(days=1))
         .not_valid_after(NOW + timedelta(days=365))
         .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .add_extension(ca_key_identifier, critical=False)
+        .add_extension(CA_KEY_USAGE, critical=True)
         .sign(ca_key, hashes.SHA256())
     )
     key = ec.generate_private_key(ec.SECP256R1())
@@ -51,6 +67,10 @@ def issue(tmp_path, sans, valid_days):
         .not_valid_after(NOW + timedelta(days=valid_days))
         .add_extension(
             x509.SubjectAlternativeName([x509.DNSName(san) for san in sans]), critical=False
+        )
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_subject_key_identifier(ca_key_identifier),
+            critical=False,
         )
         .sign(ca_key, hashes.SHA256())
     )

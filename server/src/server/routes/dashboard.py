@@ -215,6 +215,7 @@ async def site_detail(
         "custom_domains_available": custom_domains_available,
         "custom_domains_configured": custom_domains_configured,
         "custom_domain_can_add": custom_domain_can_add,
+        "cloudflare_warning": capability.cloudflare_warning,
         "domain_routing_targets": domain_routing_targets,
         "custom_domain_quota": domain_quota,
         "domain_claims": domain_claims,

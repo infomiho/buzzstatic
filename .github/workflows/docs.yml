@@ -58,8 +58,10 @@ jobs:
       - name: Verify server
         working-directory: server
         run: |
-          uv sync --locked
-          uv run pytest tests/ -q
+          # 3.12 is what the image ships, 3.14 is what current runners default to.
+          for python in 3.12 3.14; do
+            uv run --locked --python "$python" pytest tests/ -q
+          done
 
       - name: Build documentation
         working-directory: docs/site
