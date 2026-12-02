@@ -10,12 +10,14 @@ from fastapi.testclient import TestClient
 from server.custom_domains import range_refresh
 from server.custom_domains.probes import (
     MAX_RANGE_AGE,
+    RANGE_EXPIRY_WARNING,
     RANGE_PATH,
     CloudflareRangeError,
     CloudflareRangeState,
     parse_cloudflare_ranges,
 )
 from server.custom_domains.range_refresh import (
+    EXPIRY_WARNING_INTERVAL,
     REFRESH_INTERVAL,
     RETRY_INTERVAL,
     CloudflareRangeRefresher,
@@ -114,6 +116,55 @@ def test_fetch_failure_keeps_current_ranges_and_retries_later(tmp_path):
     assert state.ranges is BUNDLED
     assert len(attempts) == 2
     assert not (tmp_path / "ranges.json").exists()
+
+
+def failing_fetch():
+    raise OSError("unreachable")
+
+
+def expiry_warnings(caplog):
+    return [record for record in caplog.records if "has not confirmed" in record.getMessage()]
+
+
+def test_failed_refresh_of_expiring_ranges_warns_once_a_day(tmp_path, caplog):
+    expiring = BUNDLED.published_at + MAX_RANGE_AGE - RANGE_EXPIRY_WARNING
+    job, clock = refresher(tmp_path, CloudflareRangeState(BUNDLED), failing_fetch, expiring)
+
+    run(job)
+    clock.advance(RETRY_INTERVAL)
+    run(job)
+    assert len(expiry_warnings(caplog)) == 1
+
+    clock.advance(EXPIRY_WARNING_INTERVAL - RETRY_INTERVAL)
+    run(job)
+    assert len(expiry_warnings(caplog)) == 2
+
+
+@pytest.mark.parametrize(
+    "age",
+    [MAX_RANGE_AGE - RANGE_EXPIRY_WARNING - timedelta(days=1), MAX_RANGE_AGE + timedelta(days=1)],
+    ids=["fresh", "stale"],
+)
+def test_failed_refresh_outside_the_warning_window_does_not_warn(tmp_path, caplog, age):
+    job, _ = refresher(
+        tmp_path, CloudflareRangeState(BUNDLED), failing_fetch, BUNDLED.published_at + age
+    )
+
+    run(job)
+
+    assert "refresh failed" in caplog.text
+    assert expiry_warnings(caplog) == []
+
+
+def test_successful_refresh_of_expiring_ranges_does_not_warn(tmp_path, caplog):
+    expiring = BUNDLED.published_at + MAX_RANGE_AGE - RANGE_EXPIRY_WARNING
+    job, _ = refresher(
+        tmp_path, CloudflareRangeState(BUNDLED), fetch_returning(BUNDLED_LISTS), expiring
+    )
+
+    run(job)
+
+    assert expiry_warnings(caplog) == []
 
 
 @pytest.mark.parametrize(

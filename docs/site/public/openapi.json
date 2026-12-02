@@ -138,14 +138,40 @@
             ],
             "title": "Detail"
           },
+          "ranges_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When Buzz last confirmed Cloudflare's IP ranges with Cloudflare, or the bundled snapshot's date when that is later. The 180 days before Cloudflare support fails closed count from this time.",
+            "title": "Ranges Confirmed At"
+          },
           "supported": {
             "title": "Supported",
             "type": "boolean"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
           }
         },
         "required": [
           "supported",
-          "detail"
+          "detail",
+          "warning",
+          "ranges_confirmed_at"
         ],
         "title": "CloudflareCapability",
         "type": "object"
