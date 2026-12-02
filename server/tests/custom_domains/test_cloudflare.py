@@ -16,6 +16,7 @@ from server.custom_domains.claims import DomainClaimStore
 from server.custom_domains.evidence import AddressAnswer, DomainDnsObserver, DomainEvidenceCollector
 from server.custom_domains.probes import (
     MAX_RANGE_AGE,
+    RANGE_EXPIRY_WARNING,
     ActivationFailed,
     CloudflareRangeError,
     CloudflareRangeState,
@@ -51,6 +52,36 @@ def test_range_loader_fails_closed_for_missing_invalid_and_stale_data(tmp_path):
     now = datetime(2026, 7, 16, tzinfo=timezone.utc) + MAX_RANGE_AGE + timedelta(seconds=1)
     with pytest.raises(CloudflareRangeError, match="range_data_stale"):
         load_cloudflare_ranges(range_file(tmp_path), now=now)
+
+
+CONFIRMED_AT = datetime(2026, 7, 16, tzinfo=timezone.utc)
+STALE_AT = CONFIRMED_AT + MAX_RANGE_AGE
+RANGES = CloudflareRanges("test", CONFIRMED_AT, ())
+
+
+@pytest.mark.parametrize(
+    ("now", "warns"),
+    [
+        (STALE_AT - RANGE_EXPIRY_WARNING - timedelta(seconds=1), False),
+        (STALE_AT - RANGE_EXPIRY_WARNING, True),
+        (STALE_AT, True),
+        (STALE_AT + timedelta(seconds=1), False),
+    ],
+)
+def test_range_expiry_warning_covers_the_last_thirty_days(now, warns):
+    warning = RANGES.expiry_warning(now)
+
+    assert bool(warning) is warns
+
+
+def test_range_expiry_warning_names_both_dates():
+    warning = RANGES.expiry_warning(STALE_AT)
+
+    assert warning == (
+        "Buzz has not confirmed Cloudflare's IP ranges since 2026-07-16 (UTC). "
+        "Cloudflare-proxied custom domains stop validating on 2027-01-12 (UTC) "
+        "unless Buzz can reach www.cloudflare.com over HTTPS or is upgraded."
+    )
 
 
 @pytest.fixture

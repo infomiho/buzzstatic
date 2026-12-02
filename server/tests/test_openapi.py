@@ -129,7 +129,7 @@ def test_openapi_documents_automatic_capability():
     ) == {"ready", "detail"}
     assert set(
         schema["components"]["schemas"]["CloudflareCapability"]["required"]
-    ) == {"supported", "detail"}
+    ) == {"supported", "detail", "warning", "ranges_confirmed_at"}
 
 
 def test_delete_operations_document_no_content():
