@@ -251,6 +251,7 @@
             <button class="btn-sm-outline" id="open-domain-dialog">Add custom domain</button>
             {% endif %}
         </header>
+        {% if cloudflare_warning %}<p class="mt-4 border-l-4 border-attention pl-3 text-attention" role="status" id="cloudflare-range-warning">{{ cloudflare_warning }}</p>{% endif %}
         <section class="custom-domain-list">
             {% if domain_claims %}
                 {% for claim in domain_claims %}

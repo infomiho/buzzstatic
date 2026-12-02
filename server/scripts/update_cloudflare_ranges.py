@@ -1,44 +1,69 @@
+"""Refreshes the bundled Cloudflare IP range snapshot. The file is rewritten only
+when Cloudflare's list changed or the snapshot is old enough to re-date, so a run
+with nothing to do leaves no diff. A refresh prints a summary of the change for
+the pull request body."""
 from __future__ import annotations
 
-import ipaddress
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from urllib.request import urlopen
 
-SOURCES = {
-    "ipv4": "https://www.cloudflare.com/ips-v4",
-    "ipv6": "https://www.cloudflare.com/ips-v6",
-}
-OUTPUT = (
-    Path(__file__).parents[1]
-    / "src"
-    / "server"
-    / "resources"
-    / "cloudflare-ip-ranges.json"
+from server.custom_domains.probes import (
+    RANGE_PATH,
+    CloudflareRanges,
+    parse_cloudflare_ranges,
+)
+from server.custom_domains.range_refresh import (
+    confirm_ranges,
+    fetch_published_ranges,
+    serialize_ranges,
+)
+
+# Well ahead of the expiry warning, so a release and an upgrade fit before it.
+REFRESH_AGE = timedelta(days=90)
+UNCHANGED_SUMMARY = (
+    "Cloudflare's list is unchanged. This only re-dates the snapshot to keep it fresh."
 )
 
 
-def fetch_ranges(url: str, version: int) -> list[str]:
-    with urlopen(url, timeout=10) as response:
-        values = response.read().decode("ascii").splitlines()
-    networks = [ipaddress.ip_network(value, strict=True) for value in values if value]
-    if not networks or any(network.version != version or not network.is_global for network in networks):
-        raise RuntimeError(f"Cloudflare returned invalid IPv{version} ranges")
-    return [str(network) for network in networks]
+def refresh_snapshot(path: Path, published: dict[str, list[str]], now: datetime) -> str | None:
+    # Parsed without the age check, so a snapshot that already went stale is
+    # still refreshed.
+    current = parse_cloudflare_ranges(json.loads(path.read_text()))
+    confirmed = confirm_ranges(current, published, now)
+    summary = describe_change(current, confirmed)
+    aging = now - current.published_at >= REFRESH_AGE
+    if summary == UNCHANGED_SUMMARY and not aging:
+        return None
+    path.write_text(serialize_ranges(confirmed))
+    return summary
+
+
+def describe_change(current: CloudflareRanges, confirmed: CloudflareRanges) -> str:
+    added = [network for network in confirmed.networks if network not in current.networks]
+    removed = [network for network in current.networks if network not in confirmed.networks]
+    if not (added or removed):
+        return UNCHANGED_SUMMARY
+    lines = [
+        "**Cloudflare's list changed.** Compare it with "
+        "https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6 "
+        "before merging.",
+    ]
+    lines += _network_section("Added", added)
+    lines += _network_section("Removed", removed)
+    return "\n".join(lines)
+
+
+def _network_section(heading: str, networks: list) -> list[str]:
+    if not networks:
+        return []
+    return ["", f"{heading}:", *(f"- `{network}`" for network in networks)]
 
 
 def main() -> None:
-    now = datetime.now(timezone.utc)
-    data = {
-        "schema_version": 1,
-        "version": now.date().isoformat(),
-        "published_at": now.replace(microsecond=0).isoformat(),
-        "sources": list(SOURCES.values()),
-        "ipv4": fetch_ranges(SOURCES["ipv4"], 4),
-        "ipv6": fetch_ranges(SOURCES["ipv6"], 6),
-    }
-    OUTPUT.write_text(json.dumps(data, indent=2) + "\n")
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    summary = refresh_snapshot(RANGE_PATH, fetch_published_ranges(), now)
+    print(summary or "Cloudflare IP ranges are unchanged and the snapshot is fresh")
 
 
 if __name__ == "__main__":

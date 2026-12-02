@@ -105,7 +105,7 @@ Traefik requests each custom hostname's certificate over HTTP-01 through `letsen
 
 Onboarding is automatic. Buzz detects whether a hostname points directly at the ingress addresses or through Cloudflare and switches when DNS changes. Site owners must keep the TXT ownership record, enable orange-cloud proxying, and select Cloudflare **Full (strict)**. Bypass cache, redirects, WAF, Workers, Access, and managed challenges for `/.well-known/buzz-domain-check/*` and `/.well-known/acme-challenge/*`.
 
-Buzz uses no customer Cloudflare credentials. It validates resolved addresses against a bundled snapshot of Cloudflare's ranges. The snapshot fails closed after 180 days. Upgrade Buzz to refresh it.
+Buzz uses no customer Cloudflare credentials. It validates resolved addresses against Cloudflare's published IP ranges, which it confirms with Cloudflare about once a day and keeps in `BUZZ_DATA_DIR`. A bundled snapshot covers first boot. Cloudflare support fails closed when the ranges have not been confirmed for 180 days, counted from the last confirmation or the bundled snapshot's date, whichever is later. Cloudflare-proxied custom domains therefore need outbound HTTPS to `www.cloudflare.com`. Without it, upgrade Buzz to refresh the bundled snapshot. Buzz warns in its logs, on the site dashboard, and in `GET /capabilities/custom-domains` 30 days before Cloudflare support fails closed.
 
 ### Operator Endpoints
 
