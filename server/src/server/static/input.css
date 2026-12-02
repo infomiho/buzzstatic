@@ -3,6 +3,8 @@
 @source "./dashboard.js";
 @source "./deploy.js";
 @source "./site-detail.js";
+@source "./tag-editor.js";
+@source "./tag-input.js";
 
 @theme {
   --color-ink: #0b0c0c;
@@ -429,6 +431,89 @@
 
   .domain-quota {
     @apply mt-6 text-sm text-rule;
+  }
+
+  /* Tags are auxiliary metadata, so the section matches the one-row Files
+     card above it and the tags stay quiet text. */
+  .site-tags {
+    @apply flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-4 text-rule;
+  }
+
+  .site-tags h2 {
+    @apply font-bold text-ink;
+  }
+
+  .site-tags .tag-edit {
+    @apply ml-auto;
+  }
+
+  .site-tags-list {
+    @apply flex flex-wrap gap-x-2.5 gap-y-1;
+  }
+
+  /* Underlined at rest so it never reads as another tag. The padding grows
+     the hit area without moving the layout. */
+  .tag-edit {
+    @apply -my-1 cursor-pointer py-1 underline decoration-2 underline-offset-4 hover:text-ink hover:decoration-4 pointer-coarse:-my-2.5 pointer-coarse:py-2.5;
+  }
+
+  .tag-input {
+    @apply relative;
+  }
+
+  .tag-input-box {
+    @apply flex min-h-11 cursor-text flex-wrap items-center gap-2 border-2 border-ink bg-paper px-1.5 py-1;
+  }
+
+  .tag-input-box:focus-within {
+    @apply focus-ring;
+  }
+
+  .tag-input-field {
+    @apply min-w-24 flex-1 bg-transparent px-1 py-0.5 text-lg outline-none;
+  }
+
+  .tag-input-field:focus-visible {
+    @apply shadow-none outline-none;
+  }
+
+  .tag-chip {
+    @apply inline-flex items-stretch border-2 border-ink pl-2 text-sm leading-relaxed font-bold;
+  }
+
+  .tag-chip-remove {
+    @apply ml-2 inline-flex min-w-6 cursor-pointer items-center justify-center border-l-2 border-ink hover:bg-mist pointer-coarse:min-w-11;
+  }
+
+  /* In the flow rather than floating: a dialog section scrolls and would clip it. */
+  .tag-suggestions {
+    @apply mt-1 border-4 border-ink bg-paper;
+  }
+
+  .tag-suggestion {
+    @apply flex min-h-11 cursor-pointer items-center gap-2 border-t-2 border-ink px-3.5 py-2 font-bold first:border-t-0 hover:bg-mist aria-selected:bg-mist;
+  }
+
+  .tag-suggestion-meta {
+    @apply ml-auto font-normal text-rule tabular-nums;
+  }
+
+  .field-hint {
+    @apply mt-2 text-sm text-rule;
+  }
+
+  .field-error {
+    @apply mt-2 border-l-4 border-danger pl-2 text-sm text-danger-dark;
+  }
+
+  /* Pinned near the top so the dialog does not jump as suggestions open and close. */
+  .dialog-tags {
+    margin-block-start: 10vh;
+  }
+
+  /* The dialog opens with focus on its title, which should not look selected. */
+  .dialog-tags h2:focus-visible {
+    @apply shadow-none outline-none;
   }
 }
 

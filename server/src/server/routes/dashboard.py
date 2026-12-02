@@ -39,6 +39,7 @@ from ..github_login import (
 from ..passkeys import AuthenticationFailed, ChallengeExpired, PasskeyService
 from ..settings import Settings
 from ..site_store import SiteStore
+from ..site_tags import SiteTags
 
 logger = logging.getLogger(__name__)
 
@@ -164,6 +165,9 @@ async def site_detail(
         site = store.get_by_name(name, identity.user.id)
         files = store.list_files(name, identity.user.id)
         deployments = store.list_deployments(name, identity.user.id)
+        site_tags = SiteTags(conn)
+        tags = site_tags.for_sites([name])[name]
+        tag_usage = site_tags.in_use(identity.user.id)
         claim_store = DomainClaimStore(conn)
         views = claim_views_for_site(
             conn, name, statuses=frozenset({"pending", "verified"})
@@ -211,6 +215,8 @@ async def site_detail(
         "site_url": site_url,
         "files": files,
         "deployments": deployments,
+        "tags": tags,
+        "tag_usage": [usage.__dict__ for usage in tag_usage],
         "domain": domain,
         "custom_domains_available": custom_domains_available,
         "custom_domains_configured": custom_domains_configured,

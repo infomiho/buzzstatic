@@ -197,6 +197,18 @@
         </details>
     </div>
 
+    <!-- Tags -->
+    <div class="card">
+        <div class="site-tags" id="site-tags" data-tags='{{ tags | tojson }}' data-tag-usage='{{ tag_usage | tojson }}'>
+            <h2 id="site-tags-heading">Tags</h2>
+            <ul class="site-tags-list" aria-labelledby="site-tags-heading"{% if not tags %} hidden{% endif %}>
+                {% for tag in tags %}<li class="tag-text"><span aria-hidden="true">#</span>{{ tag }}</li>{% endfor %}
+            </ul>
+            <p id="site-tags-empty"{% if tags %} hidden{% endif %}>No tags yet</p>
+            <button type="button" class="tag-edit" id="edit-site-tags">{{ 'Edit tags' if tags else 'Add tags' }}</button>
+        </div>
+    </div>
+
     {% macro dns_record(record_type, record_name, record_value, record_id) %}
     <div class="dns-record mt-4">
         <div class="dns-record-row"><span class="dns-record-label">Type</span><span class="font-mono">{{ record_type }}</span></div>
@@ -545,6 +557,21 @@
     </div>
 </dialog>
 {% endif %}
+
+<!-- Site tags dialog -->
+<dialog id="site-tags-dialog" class="dialog dialog-tags" aria-labelledby="site-tags-title">
+    <div>
+        <header>
+            <!-- Focus starts on the title so the dialog opens without a selected field or an open list. -->
+            <h2 id="site-tags-title" tabindex="-1" autofocus>Tags for {{ site.name }}</h2>
+            <p class="text-pretty">Tags group related sites. Changes save as you go.</p>
+        </header>
+        <section id="site-tags-field"></section>
+        <footer>
+            <button type="button" class="btn" id="close-site-tags">Done</button>
+        </footer>
+    </div>
+</dialog>
 
 <!-- Delete site dialog -->
 <dialog id="delete-site-dialog" class="dialog dialog-confirm" role="alertdialog" aria-labelledby="delete-site-title" aria-describedby="delete-site-description">
