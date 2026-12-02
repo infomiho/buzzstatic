@@ -178,6 +178,8 @@ def test_dashboard_module_owns_server_data_and_deploy_handler(
     assert 'id="deploy-site"' in response.text
     assert "onclick=\"openDeployDialog" not in response.text
     assert "const DOMAIN" not in response.text
+    assert 'id="site-search-field"' in response.text
+    assert 'id="sites-summary" aria-live="polite"' in response.text
 
 
 def test_first_run_references_dashboard_module_and_data_root(client, user_and_token):
@@ -237,6 +239,9 @@ def test_site_detail_renders_tags_and_the_owners_tags_in_use(
     assert (
         """data-tag-usage='[{"site_count": 2, "tag": "docs"}, {"site_count": 1, "tag": "client"}]'"""
         in response.text
+    )
+    assert (
+        '<a class="tag-text" href="/?tag=docs" aria-label="Sites tagged docs">' in response.text
     )
     assert 'id="edit-site-tags"' in response.text
     assert 'id="site-tags-dialog"' in response.text

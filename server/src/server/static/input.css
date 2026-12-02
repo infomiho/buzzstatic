@@ -5,6 +5,7 @@
 @source "./site-detail.js";
 @source "./tag-editor.js";
 @source "./tag-input.js";
+@source "./site-search.js";
 
 @theme {
   --color-ink: #0b0c0c;
@@ -455,6 +456,28 @@
      the hit area without moving the layout. */
   .tag-edit {
     @apply -my-1 cursor-pointer py-1 underline decoration-2 underline-offset-4 hover:text-ink hover:decoration-4 pointer-coarse:-my-2.5 pointer-coarse:py-2.5;
+  }
+
+  /* A tag that leads to the sites carrying it. It turns ink when hovered or
+     when it is part of the current search. */
+  .tag-text {
+    @apply -my-1 cursor-pointer py-1 text-rule decoration-2 underline-offset-4 hover:text-ink hover:underline aria-pressed:text-ink pointer-coarse:-my-2.5 pointer-coarse:py-2.5;
+  }
+
+  .site-row-tags {
+    @apply mt-1 flex flex-wrap gap-x-2.5 gap-y-1 text-sm;
+  }
+
+  .site-search {
+    @apply grid gap-3 border-b-2 border-ink px-5 py-4;
+  }
+
+  .site-search-summary {
+    @apply text-rule;
+  }
+
+  .site-search-summary strong {
+    @apply text-ink;
   }
 
   .tag-input {
