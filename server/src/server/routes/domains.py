@@ -166,6 +166,8 @@ async def custom_domain_capability(
         "cloudflare": {
             "supported": capability.cloudflare_ready,
             "detail": capability.cloudflare_detail,
+            "warning": capability.cloudflare_warning,
+            "ranges_confirmed_at": capability.cloudflare_ranges_confirmed_at,
         },
     }
 

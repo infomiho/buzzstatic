@@ -31,6 +31,7 @@ PUBLISHED_RANGES_HOST = "www.cloudflare.com"
 PUBLISHED_RANGE_PATHS = {"ipv4": "/ips-v4", "ipv6": "/ips-v6"}
 REFRESH_INTERVAL = timedelta(days=1)
 RETRY_INTERVAL = timedelta(hours=1)
+EXPIRY_WARNING_INTERVAL = timedelta(days=1)
 FETCH_TIMEOUT_SECONDS = 10
 FETCH_DEADLINE_SECONDS = 30
 MAX_RANGE_LIST_BYTES = 64 * 1024
@@ -113,7 +114,8 @@ class CloudflareRangeRefresher:
     """Confirms the shared range state with Cloudflare about once a day. The
     fetch runs on its own thread so a slow or blocked network never delays the
     caller, and at most one fetch runs at a time. Every failure keeps the
-    current ranges and is retried on a later pass."""
+    current ranges and is retried on a later pass. A failure while the ranges
+    are about to go stale also logs the expiry warning, at most once a day."""
 
     def __init__(
         self,
@@ -130,6 +132,7 @@ class CloudflareRangeRefresher:
         self._monotonic = monotonic
         self._thread: threading.Thread | None = None
         self._next_attempt_at = float("-inf")
+        self._next_expiry_warning_at = float("-inf")
 
     def run_once(self) -> None:
         refreshing = self._thread is not None and self._thread.is_alive()
@@ -140,12 +143,23 @@ class CloudflareRangeRefresher:
         )
         self._thread.start()
 
+    def _warn_if_expiring(self) -> None:
+        ranges = self._state.ranges
+        warning = ranges.expiry_warning(self._now()) if ranges else None
+        if not warning or self._monotonic() < self._next_expiry_warning_at:
+            return
+        logger.warning(warning)
+        self._next_expiry_warning_at = (
+            self._monotonic() + EXPIRY_WARNING_INTERVAL.total_seconds()
+        )
+
     def _refresh(self) -> None:
         self._next_attempt_at = self._monotonic() + RETRY_INTERVAL.total_seconds()
         try:
             confirmed = confirm_ranges(self._state.ranges, self._fetch(), self._now())
         except Exception as exc:
             logger.warning("Cloudflare IP range refresh failed: %r", exc)
+            self._warn_if_expiring()
             return
         self._state.replace_ranges(confirmed)
         try:

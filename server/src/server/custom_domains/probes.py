@@ -17,6 +17,7 @@ from .claims import DomainClaim
 MAX_RESPONSE_BYTES = 16 * 1024
 PROBE_TIMEOUT_SECONDS = 3
 MAX_RANGE_AGE = timedelta(days=180)
+RANGE_EXPIRY_WARNING = timedelta(days=30)
 # Cloudflare's widest ranges are a /13 and a /29. Anything much wider would
 # let an implausible list classify large parts of the internet as Cloudflare.
 MIN_IPV4_RANGE_PREFIX = 12
@@ -70,6 +71,21 @@ class CloudflareRanges:
         return any(
             address.version == network.version and address in network
             for network in self.networks
+        )
+
+    def expiry_warning(self, now: datetime | None = None) -> str | None:
+        """Warns while the ranges are still valid but go stale within
+        RANGE_EXPIRY_WARNING. Once stale, the range state's `error` reports it
+        instead."""
+        expires_at = self.published_at + MAX_RANGE_AGE
+        remaining = expires_at - (now or datetime.now(timezone.utc))
+        if not timedelta(0) <= remaining <= RANGE_EXPIRY_WARNING:
+            return None
+        return (
+            f"Buzz has not confirmed Cloudflare's IP ranges since "
+            f"{self.published_at.date().isoformat()} (UTC). Cloudflare-proxied custom "
+            f"domains stop validating on {expires_at.date().isoformat()} (UTC) unless "
+            "Buzz can reach www.cloudflare.com over HTTPS or is upgraded."
         )
 
 
