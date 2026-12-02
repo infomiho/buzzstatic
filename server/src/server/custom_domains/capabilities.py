@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 _RANGE_DETAIL = {
     "range_data_missing": "Cloudflare IP range data is missing",
@@ -17,6 +18,8 @@ class DomainCapabilities:
     routing_ready: bool
     cloudflare_ready: bool
     cloudflare_detail: str | None
+    cloudflare_warning: str | None
+    cloudflare_ranges_confirmed_at: datetime | None
     automatic_ready: bool
     automatic_detail: str | None
 
@@ -58,7 +61,7 @@ def compute_capabilities(
         detail = None
 
     # Cloudflare support is derived from runtime health, not an operator flag:
-    # the full reconcile runtime must be up and the bundled IP ranges valid.
+    # the full reconcile runtime must be up and the Cloudflare IP ranges valid.
     range_error = (
         diagnostician.range_error
         if diagnostician
@@ -75,6 +78,11 @@ def compute_capabilities(
     else:
         cloudflare_detail = None
     cloudflare_ready = cloudflare_detail is None
+    # One read of the ranges, so a concurrent refresh cannot pair a warning
+    # about the old ranges with the confirmation time of the new ones.
+    ranges = range_state.ranges if range_state else None
+    cloudflare_warning = ranges.expiry_warning() if cloudflare_ready and ranges else None
+    cloudflare_ranges_confirmed_at = ranges.published_at if ranges else None
 
     # Automatic onboarding is the only path and is independent of Cloudflare:
     # a server without Cloudflare still onboards direct domains automatically.
@@ -94,6 +102,8 @@ def compute_capabilities(
         routing_ready,
         cloudflare_ready,
         cloudflare_detail,
+        cloudflare_warning,
+        cloudflare_ranges_confirmed_at,
         automatic_ready,
         automatic_detail,
     )

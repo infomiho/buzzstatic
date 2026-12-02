@@ -236,6 +236,14 @@ class AutomaticDomainTransitionCapability(BaseModel):
 class CloudflareCapability(BaseModel):
     supported: bool
     detail: str | None
+    warning: str | None
+    ranges_confirmed_at: datetime | None = Field(
+        description=(
+            "When Buzz last confirmed Cloudflare's IP ranges with Cloudflare, or the "
+            "bundled snapshot's date when that is later. The 180 days before "
+            "Cloudflare support fails closed count from this time."
+        )
+    )
 
 
 class CreateTokenRequest(BaseModel):

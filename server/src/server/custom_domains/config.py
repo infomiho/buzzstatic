@@ -11,6 +11,7 @@ from ..settings import Settings
 
 @dataclass(frozen=True)
 class CustomDomainsConfig:
+    cloudflare_ranges_path: Path
     custom_domains_enabled: bool
     custom_domain_ingress_ips: frozenset[str]
     custom_domain_operator_token: str | None
@@ -25,6 +26,7 @@ class CustomDomainsConfig:
     @classmethod
     def from_settings(cls, settings: Settings) -> "CustomDomainsConfig":
         return cls(
+            cloudflare_ranges_path=settings.data_dir / "cloudflare-ip-ranges.json",
             custom_domains_enabled=settings.custom_domains_enabled,
             custom_domain_ingress_ips=settings.custom_domain_ingress_ips,
             custom_domain_operator_token=settings.custom_domain_operator_token,
