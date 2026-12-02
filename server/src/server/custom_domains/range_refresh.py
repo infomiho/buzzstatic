@@ -163,7 +163,7 @@ class CloudflareRangeRefresher:
             return
         self._state.replace_ranges(confirmed)
         try:
-            write_file_atomically(self._persisted_path, _serialize(confirmed))
+            write_file_atomically(self._persisted_path, serialize_ranges(confirmed))
         except Exception as exc:
             logger.warning(
                 "Applied confirmed Cloudflare IP ranges but could not persist them to %s: %r",
@@ -196,7 +196,7 @@ def confirm_ranges(
     return fetched
 
 
-def _serialize(ranges: CloudflareRanges) -> str:
+def serialize_ranges(ranges: CloudflareRanges) -> str:
     document = {
         "schema_version": 1,
         "version": ranges.version,
