@@ -1340,6 +1340,13 @@
             ],
             "title": "Size Bytes"
           },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
           "total_views": {
             "title": "Total Views",
             "type": "integer"
@@ -1351,9 +1358,42 @@
           "last_deployed_at",
           "size_bytes",
           "total_views",
-          "private"
+          "private",
+          "tags"
         ],
         "title": "SiteResponse",
+        "type": "object"
+      },
+      "SiteTagsRequest": {
+        "properties": {
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags"
+        ],
+        "title": "SiteTagsRequest",
+        "type": "object"
+      },
+      "SiteTagsResponse": {
+        "properties": {
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags"
+        ],
+        "title": "SiteTagsResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -2069,6 +2109,104 @@
           }
         ],
         "summary": "Activate a site deployment",
+        "tags": [
+          "Sites"
+        ]
+      }
+    },
+    "/sites/{name}/tags": {
+      "put": {
+        "description": "Replaces every tag on the site with the given set and returns it normalized: lowercase, without a leading #, deduplicated and sorted. An empty list clears the tags. Tags use lowercase letters, numbers and dashes, up to 32 characters, and a site can have up to 10. Deployment tokens cannot change tags.",
+        "operationId": "setSiteTags",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteTagsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteTagsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A tag is invalid or there are too many."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authentication is required."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A session token and site ownership are required."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The site does not exist."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Replace site tags",
         "tags": [
           "Sites"
         ]

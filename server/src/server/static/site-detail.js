@@ -2,6 +2,7 @@ import { runAction } from './actions.js';
 import { openDeployDialog } from './deploy.js';
 import { formatSize, timeAgo } from './format.js';
 import { request } from './http.js';
+import { initSiteTags } from './tag-editor.js';
 
 const root = document.getElementById('site-detail-root');
 const SITE_NAME = root.dataset.siteName;
@@ -508,6 +509,7 @@ document.querySelectorAll('[data-relative-time]').forEach(element => {
 });
 initBuzzAccess();
 initDeployments();
+initSiteTags(SITE_NAME);
 initCustomDomains();
 loadAnalytics();
 initDisclosure('analytics-details', 'buzz:' + SITE_NAME + ':breakdown');

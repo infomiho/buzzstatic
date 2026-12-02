@@ -215,6 +215,33 @@ def test_site_detail_module_owns_site_data_and_redeploy_handler(
     assert "const SITE_NAME" not in response.text
 
 
+def test_site_detail_renders_tags_and_the_owners_tags_in_use(
+    client, database, user_and_token, tmp_path
+):
+    user_id, token = user_and_token
+    with database.connect() as conn:
+        conn.executemany(
+            "INSERT INTO sites (name, owner_id, size_bytes) VALUES (?, ?, 0)",
+            [("my-site", user_id), ("other-site", user_id)],
+        )
+        conn.executemany(
+            "INSERT INTO site_tags (site_name, tag) VALUES (?, ?)",
+            [("my-site", "docs"), ("other-site", "docs"), ("other-site", "client")],
+        )
+    (tmp_path / "my-site").mkdir()
+    client.cookies.set(COOKIE_NAME, token)
+
+    response = client.get("/dashboard/sites/my-site")
+
+    assert re.search(r"id=\"site-tags\"[^>]+data-tags='\[\"docs\"\]'", response.text)
+    assert (
+        """data-tag-usage='[{"site_count": 2, "tag": "docs"}, {"site_count": 1, "tag": "client"}]'"""
+        in response.text
+    )
+    assert 'id="edit-site-tags"' in response.text
+    assert 'id="site-tags-dialog"' in response.text
+
+
 def test_site_detail_renders_compact_deployment_history(
     client, database, user_and_token, tmp_path
 ):

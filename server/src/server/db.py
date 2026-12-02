@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .access.schema import _buzz_access, _buzz_access_readers, _buzz_access_site_level
 from .analytics import init_analytics_schema
+from .site_tags import _site_tags
 from .custom_domains.schema import (
     _automatic_domain_transitions,
     _automatic_transition_retarget,
@@ -164,6 +165,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     _principal_identities,
     _buzz_access_readers,
     _site_deployments,
+    _site_tags,
 )
 
 

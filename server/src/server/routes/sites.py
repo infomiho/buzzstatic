@@ -12,6 +12,8 @@ from ..api_models import (
     ErrorResponse,
     SiteDeploymentResponse,
     SiteResponse,
+    SiteTagsRequest,
+    SiteTagsResponse,
 )
 from ..db import Database
 from ..serving_content_roots import ServingContentRoots
@@ -26,6 +28,7 @@ from ..exceptions import BadRequest, Forbidden, PayloadTooLarge
 from ..settings import Settings
 from ..site_path import InvalidSubdomain, validated_subdomain
 from ..site_store import DeploymentLimits, SiteRecord, SiteStore
+from ..site_tags import InvalidTags, SiteTags
 from ..utils import generate_subdomain
 
 router = APIRouter()
@@ -322,6 +325,7 @@ async def list_sites(
         names = [site.name for site in sites]
         views_by_site = AnalyticsStore(conn).total_views_by_site(names)
         private_names = AccessService.private_site_names_on_connection(conn, names)
+        tags_by_site = SiteTags(conn).for_sites(names)
     return [
         {
             "name": site.name,
@@ -330,9 +334,48 @@ async def list_sites(
             "size_bytes": site.size_bytes,
             "total_views": views_by_site[site.name],
             "private": site.name in private_names,
+            "tags": tags_by_site[site.name],
         }
         for site in sites
     ]
+
+
+@router.put(
+    "/sites/{name}/tags",
+    response_model=SiteTagsResponse,
+    operation_id="setSiteTags",
+    summary="Replace site tags",
+    description=(
+        "Replaces every tag on the site with the given set and returns it"
+        " normalized: lowercase, without a leading #, deduplicated and sorted."
+        " An empty list clears the tags. Tags use lowercase letters, numbers and"
+        " dashes, up to 32 characters, and a site can have up to 10."
+        " Deployment tokens cannot change tags."
+    ),
+    responses={
+        400: {"model": ErrorResponse, "description": "A tag is invalid or there are too many."},
+        401: {"model": ErrorResponse, "description": "Authentication is required."},
+        403: {
+            "model": ErrorResponse,
+            "description": "A session token and site ownership are required.",
+        },
+        404: {"model": ErrorResponse, "description": "The site does not exist."},
+    },
+)
+async def set_site_tags(
+    body: SiteTagsRequest,
+    name: str,
+    identity: Annotated[Identity, Depends(require_user)],
+    database: Annotated[Database, Depends(get_database)],
+    settings: Annotated[Settings, Depends(get_settings)],
+):
+    with database.connect() as conn:
+        SiteStore(conn, settings.sites_dir).get_by_name(name, identity.user.id)
+        try:
+            tags = SiteTags(conn).replace(name, body.tags)
+        except InvalidTags as error:
+            raise BadRequest(str(error)) from error
+    return {"tags": tags}
 
 
 @router.delete(

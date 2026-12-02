@@ -104,6 +104,15 @@ class SiteResponse(BaseModel):
     size_bytes: int | None
     total_views: int
     private: bool
+    tags: list[str]
+
+
+class SiteTagsRequest(BaseModel):
+    tags: list[str]
+
+
+class SiteTagsResponse(BaseModel):
+    tags: list[str]
 
 
 class SiteAccessResponse(BaseModel):
