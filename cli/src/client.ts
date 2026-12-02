@@ -29,6 +29,7 @@ export interface Site {
   last_deployed_at?: string;
   size_bytes: number;
   private: boolean;
+  tags?: string[];
 }
 
 export function isSiteArray(value: unknown): value is Site[] {

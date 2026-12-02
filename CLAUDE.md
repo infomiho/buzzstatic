@@ -43,7 +43,7 @@ npm test
 
 `npm link` installs it globally for development.
 
-Commands: `deploy`, `list`, `delete`, `url`, `config`, `login`, `logout`, `whoami`, `tokens`, `domains`, `access`. Config lives at `~/.buzz.config.json`; the per-project site name in a `CNAME` file. Custom domains do not change the canonical deployment identity or local `CNAME`.
+Commands: `deploy`, `list`, `delete`, `url`, `config`, `login`, `logout`, `whoami`, `tokens`, `domains`, `access`, `tags`. Config lives at `~/.buzz.config.json`; the per-project site name in a `CNAME` file. Custom domains do not change the canonical deployment identity or local `CNAME`.
 
 ## Deployment
 

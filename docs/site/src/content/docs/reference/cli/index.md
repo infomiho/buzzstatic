@@ -21,6 +21,12 @@ Use this reference to check command syntax and options. Start with [Deploy Your 
 - [`buzz access status`](#buzz-access-status): Show who can view this site (default)
 - [`buzz access private`](#buzz-access-private): Let only the site owner view this site
 - [`buzz access public`](#buzz-access-public): Let anyone view this site
+- [`buzz tags`](#buzz-tags): Show or change the tags that group your sites
+- [`buzz tags show`](#buzz-tags-show): Show this site's tags (default)
+- [`buzz tags add`](#buzz-tags-add): Add tags to a site
+- [`buzz tags remove`](#buzz-tags-remove): Remove tags from a site
+- [`buzz tags set`](#buzz-tags-set): Replace all of a site's tags. With no tags, clear them
+- [`buzz tags list`](#buzz-tags-list): List every tag you use and how many sites have it
 - [`buzz domains`](#buzz-domains): Manage custom domains
 - [`buzz domains list`](#buzz-domains-list): List custom domains and lifecycle status
 - [`buzz domains add`](#buzz-domains-add): Attach a custom domain to a site
@@ -59,12 +65,13 @@ Options:
 Sites:
   deploy [options] <directory>  Deploy a directory to the server
   deployments                   List deployments or make one live
-  list                          List sites owned by the signed-in user
+  list [options]                List sites owned by the signed-in user
   url                           Show the URL for the current directory
   delete [options] <site>       Delete a deployed site
 
 Site settings:
   access                        Show or change who can view a site
+  tags                          Show or change the tags that group your sites
   domains                       Manage custom domains
 
 Automation:
@@ -177,6 +184,8 @@ Usage: buzz list [options]
 List sites owned by the signed-in user
 
 Options:
+  --tag <tag>                 Only list sites with this tag. Repeat to narrow
+                              further (default: [])
   -h, --help                  display help for command
 
 Global Options:
@@ -296,6 +305,136 @@ Let anyone view this site
 Options:
   --site <site>               Site name (defaults to the current CNAME)
   -y, --yes                   Skip confirmation prompt
+  -h, --help                  display help for command
+
+Global Options:
+  -V, --version               output the version number
+  -s, --server <name-or-url>  Saved server name or URL for this command
+                              (overrides BUZZ_SERVER and the saved default)
+  -t, --token <token>         Session or deployment token for this command
+                              (overrides BUZZ_TOKEN and the saved session)
+```
+
+## buzz tags
+
+```text
+Usage: buzz tags [options] [command]
+
+Show or change the tags that group your sites
+
+Options:
+  -h, --help                  display help for command
+
+Global Options:
+  -V, --version               output the version number
+  -s, --server <name-or-url>  Saved server name or URL for this command
+                              (overrides BUZZ_SERVER and the saved default)
+  -t, --token <token>         Session or deployment token for this command
+                              (overrides BUZZ_TOKEN and the saved session)
+
+Commands:
+  show [options]              Show this site's tags (default)
+  add [options] <tags...>     Add tags to a site
+  remove [options] <tags...>  Remove tags from a site
+  set [options] [tags...]     Replace all of a site's tags. With no tags, clear
+                              them
+  list                        List every tag you use and how many sites have it
+  help [command]              display help for command
+```
+
+## buzz tags show
+
+```text
+Usage: buzz tags show [options]
+
+Show this site's tags (default)
+
+Options:
+  --site <site>               Site name (defaults to the current CNAME)
+  -h, --help                  display help for command
+
+Global Options:
+  -V, --version               output the version number
+  -s, --server <name-or-url>  Saved server name or URL for this command
+                              (overrides BUZZ_SERVER and the saved default)
+  -t, --token <token>         Session or deployment token for this command
+                              (overrides BUZZ_TOKEN and the saved session)
+```
+
+## buzz tags add
+
+```text
+Usage: buzz tags add [options] <tags...>
+
+Add tags to a site
+
+Arguments:
+  tags                        Tags, separated by spaces or commas
+
+Options:
+  --site <site>               Site name (defaults to the current CNAME)
+  -h, --help                  display help for command
+
+Global Options:
+  -V, --version               output the version number
+  -s, --server <name-or-url>  Saved server name or URL for this command
+                              (overrides BUZZ_SERVER and the saved default)
+  -t, --token <token>         Session or deployment token for this command
+                              (overrides BUZZ_TOKEN and the saved session)
+```
+
+## buzz tags remove
+
+```text
+Usage: buzz tags remove [options] <tags...>
+
+Remove tags from a site
+
+Arguments:
+  tags                        Tags, separated by spaces or commas
+
+Options:
+  --site <site>               Site name (defaults to the current CNAME)
+  -h, --help                  display help for command
+
+Global Options:
+  -V, --version               output the version number
+  -s, --server <name-or-url>  Saved server name or URL for this command
+                              (overrides BUZZ_SERVER and the saved default)
+  -t, --token <token>         Session or deployment token for this command
+                              (overrides BUZZ_TOKEN and the saved session)
+```
+
+## buzz tags set
+
+```text
+Usage: buzz tags set [options] [tags...]
+
+Replace all of a site's tags. With no tags, clear them
+
+Arguments:
+  tags                        Tags, separated by spaces or commas
+
+Options:
+  --site <site>               Site name (defaults to the current CNAME)
+  -h, --help                  display help for command
+
+Global Options:
+  -V, --version               output the version number
+  -s, --server <name-or-url>  Saved server name or URL for this command
+                              (overrides BUZZ_SERVER and the saved default)
+  -t, --token <token>         Session or deployment token for this command
+                              (overrides BUZZ_TOKEN and the saved session)
+```
+
+## buzz tags list
+
+```text
+Usage: buzz tags list [options]
+
+List every tag you use and how many sites have it
+
+Options:
   -h, --help                  display help for command
 
 Global Options:
