@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/infomiho/buzzstatic/compare/server-v0.9.0...server-v0.9.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **server:** refresh bundled Cloudflare IP ranges ([#62](https://github.com/infomiho/buzzstatic/issues/62)) ([eb0b0ce](https://github.com/infomiho/buzzstatic/commit/eb0b0ce0e13aab8634c47dc2bce8c02071734c98))
+
 ## [0.9.0](https://github.com/infomiho/buzzstatic/compare/server-v0.8.0...server-v0.9.0) (2026-12-02)
 
 
